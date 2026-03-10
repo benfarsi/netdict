@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ben's Network Dictionary</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111;
+    --border: #222;
+    --green: #00ff88;
+    --dim-green: #00ff8844;
+    --orange: #ff6b2b;
+    --white: #f0f0f0;
+    --gray: #666;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    padding: 40px 20px;
+  }
+
+  header {
+    max-width: 800px;
+    margin: 0 auto 48px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+  }
+
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: var(--green);
+    letter-spacing: -2px;
+    line-height: 1;
+  }
+
+  header p {
+    color: var(--gray);
+    margin-top: 8px;
+    font-size: 0.85rem;
+  }
+
+  .search-wrap {
+    max-width: 800px;
+    margin: 0 auto 32px;
+    position: relative;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    padding: 14px 16px 14px 42px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-wrap input:focus { border-color: var(--green); }
+
+  .search-wrap::before {
+    content: '>';
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--green);
+    font-size: 1rem;
+  }
+
+  .tags {
+    max-width: 800px;
+    margin: 0 auto 32px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    cursor: pointer;
+    color: var(--gray);
+    transition: all 0.15s;
+    background: none;
+  }
+
+  .tag:hover, .tag.active {
+    border-color: var(--green);
+    color: var(--green);
+    background: var(--dim-green);
+  }
+
+  .grid {
+    max-width: 800px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-left: 3px solid var(--border);
+    padding: 20px 24px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    animation: fadeIn 0.3s ease both;
+  }
+
+  .card:hover { border-left-color: var(--green); background: #141414; }
+
+  .card-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    justify-content: space-between;
+  }
+
+  .term {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--green);
+  }
+
+  .category {
+    font-size: 0.7rem;
+    color: var(--orange);
+    border: 1px solid var(--orange);
+    padding: 1px 6px;
+    white-space: nowrap;
+  }
+
+  .short-def {
+    color: #aaa;
+    font-size: 0.85rem;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .expanded {
+    display: none;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .card.open .expanded { display: block; }
+  .card.open { border-left-color: var(--green); background: #141414; }
+
+  .expanded p {
+    color: #ccc;
+    font-size: 0.85rem;
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .example {
+    background: #0d0d0d;
+    border-left: 2px solid var(--orange);
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    color: var(--orange);
+    margin-top: 8px;
+  }
+
+  .example span { color: var(--gray); display: block; margin-bottom: 4px; font-size: 0.7rem; }
+
+  .no-results {
+    text-align: center;
+    color: var(--gray);
+    padding: 60px 0;
+    display: none;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .count {
+    max-width: 800px;
+    margin: 0 auto 16px;
+    color: var(--gray);
+    font-size: 0.75rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NETDICT</h1>
+  <p>// ben's networking & systems reference — click any term to expand</p>
+</header>
+
+<div class="search-wrap">
+  <input type="text" id="search" placeholder="search terms..." oninput="filter()">
+</div>
+
+<div class="tags" id="tags"></div>
+<div class="count" id="count"></div>
+
+<div class="grid" id="grid"></div>
+<div class="no-results" id="no-results">no terms found. try a different search.</div>
+
+<script>
+const terms = [
+  {
+    term: "Packet",
+    category: "networking",
+    short: "A small chunk of data with a label, sent across a network.",
+    full: "When you load a webpage, your computer doesn't send one giant blob — it breaks data into small chunks called packets. Each packet travels independently and gets reassembled at the destination.",
+    example: "Loading google.com = hundreds of packets sent back and forth, each carrying a piece of the HTML/CSS/JS."
+  },
+  {
+    term: "IP Address",
+    category: "networking",
+    short: "A unique address that identifies a device on a network.",
+    full: "Every device connected to a network gets an IP address — like a home address for your computer. IPv4 looks like 192.168.1.1, IPv6 is longer. Used to route packets to the right destination.",
+    example: "Your laptop: 192.168.1.42. Google's server: 142.250.80.46. Packets use these to know where to go."
+  },
+  {
+    term: "TCP",
+    category: "networking",
+    short: "Transmission Control Protocol — guarantees reliable delivery of packets.",
+    full: "TCP sits on top of IP and ensures packets arrive in order, nothing gets lost, and errors are corrected. It does a 3-way handshake before sending data: SYN → SYN-ACK → ACK. Slower but reliable.",
+    example: "Loading a webpage uses TCP. Your browser needs every byte of HTML — TCP ensures nothing is missing."
+  },
+  {
+    term: "UDP",
+    category: "networking",
+    short: "User Datagram Protocol — fast, no guarantees.",
+    full: "Like TCP but with no handshake, no error correction, no guaranteed order. Much faster. Used when speed matters more than reliability — dropped packets are acceptable.",
+    example: "Video calls, gaming, DNS lookups all use UDP. A dropped frame in a video call is fine, you don't need to resend it."
+  },
+  {
+    term: "TCP/IP",
+    category: "networking",
+    short: "The two core protocols that power the internet, used together.",
+    full: "IP handles addressing and routing — getting packets from A to B. TCP handles reliable delivery on top of IP. Together they form the foundation of internet communication. Most traffic is TCP/IP.",
+    example: "When you visit any website, your browser is using TCP/IP under the hood."
+  },
+  {
+    term: "libpcap",
+    category: "systems",
+    short: "A C library that lets your program intercept raw network packets.",
+    full: "libpcap (packet capture library) hooks into the network interface at a low level and hands raw packets to your program before the OS processes them. It's what Wireshark is built on. You're using it in your sniffer.",
+    example: "pcap_open_live() opens an interface. pcap_loop() calls your function for every packet it captures."
+  },
+  {
+    term: "Network Interface",
+    category: "systems",
+    short: "The hardware/software that connects your computer to a network.",
+    full: "On Linux, network interfaces show up as wlan0 (wifi), eth0 or enp64s0 (ethernet), lo (loopback). Your sniffer opens one of these to capture traffic flowing through it.",
+    example: "Run 'ip link' in your terminal to see all your interfaces. wlan0 is your wifi card."
+  },
+  {
+    term: "Wireshark",
+    category: "tools",
+    short: "A GUI tool for capturing and analyzing network traffic.",
+    full: "Wireshark is built on libpcap — the same library you're using in your sniffer. It captures packets and lets you inspect every layer visually. Great for understanding what your sniffer is actually capturing.",
+    example: "Open Wireshark, start capturing on wlan0, load a webpage — you'll see DNS, TCP handshakes, HTTP requests all in real time."
+  },
+  {
+    term: "Port",
+    category: "networking",
+    short: "A number that identifies which application on a device should receive a packet.",
+    full: "IP gets the packet to the right machine. The port number gets it to the right application. Ports 0-1023 are well-known: 80=HTTP, 443=HTTPS, 22=SSH, 53=DNS. Your app listens on a port.",
+    example: "192.168.1.1:80 — IP address 192.168.1.1, port 80 (HTTP). The colon separates IP from port."
+  },
+  {
+    term: "DNS",
+    category: "networking",
+    short: "Domain Name System — translates domain names to IP addresses.",
+    full: "Humans use domain names (google.com), computers use IP addresses. DNS is the phonebook that maps one to the other. Every time you visit a website, a DNS lookup happens first.",
+    example: "You type google.com → DNS lookup returns 142.250.80.46 → your browser connects to that IP."
+  },
+  {
+    term: "HTTP / HTTPS",
+    category: "networking",
+    short: "The protocol browsers use to request and receive web pages.",
+    full: "HTTP (HyperText Transfer Protocol) is the language browsers speak to web servers. HTTPS is HTTP encrypted with TLS. When your sniffer captures traffic on port 80/443, that's HTTP/HTTPS.",
+    example: "GET /index.html HTTP/1.1 — a raw HTTP request asking a server for a page."
+  },
+  {
+    term: "TLS / SSL",
+    category: "security",
+    short: "Encrypts network traffic so nobody can read it in transit.",
+    full: "TLS (Transport Layer Security) wraps TCP connections in encryption. When you see HTTPS, TLS is running underneath. Your packet sniffer will see TLS packets but can't read the payload — it's encrypted.",
+    example: "Your IoT gateway project uses mTLS — mutual TLS where both sides authenticate with certificates."
+  },
+  {
+    term: "Socket",
+    category: "systems",
+    short: "An endpoint for sending/receiving data over a network in code.",
+    full: "A socket is the programming abstraction for a network connection. You create a socket, bind it to an IP/port, and send/receive data through it. In C: socket(), bind(), listen(), accept(), connect().",
+    example: "Your load balancer project uses epoll to watch many sockets at once — 50,000 concurrent connections."
+  },
+  {
+    term: "OSI Model",
+    category: "networking",
+    short: "A 7-layer model describing how network communication works.",
+    full: "Physical → Data Link → Network → Transport → Session → Presentation → Application. Each layer adds a header. Your sniffer decodes multiple layers. Layer 3 = IP, Layer 4 = TCP/UDP, Layer 7 = HTTP.",
+    example: "Your resume says '6 protocol layers' — that's decoding from Ethernet (L2) up through HTTP (L7)."
+  },
+  {
+    term: "Kernel",
+    category: "systems",
+    short: "The core of the OS — manages hardware, memory, processes.",
+    full: "The kernel is the lowest-level software running on your machine. It manages the CPU, RAM, disk, and network interfaces. When you call pcap_open_live(), libpcap makes kernel syscalls to tap into the network stack.",
+    example: "On Arch Linux, 'uname -r' shows your kernel version. Your sniffer operates just above the kernel network layer."
+  },
+  {
+    term: "Syscall",
+    category: "systems",
+    short: "A function call that asks the kernel to do something.",
+    full: "User programs can't directly access hardware — they ask the kernel via syscalls. read(), write(), socket(), open() are all syscalls. libpcap uses syscalls under the hood to capture packets.",
+    example: "Your load balancer uses epoll — that's a Linux syscall for watching many file descriptors simultaneously."
+  },
+  {
+    term: "Buffer",
+    category: "systems",
+    short: "A chunk of memory used to temporarily hold data.",
+    full: "Buffers are everywhere in systems programming. When a packet arrives, it goes into a buffer. Your sniffer reads from that buffer. Ring buffers (like in your resume) are circular — old data gets overwritten when full.",
+    example: "char buf[1500] in C — a 1500-byte buffer, the max size of an Ethernet frame (MTU)."
+  },
+  {
+    term: "Pointer",
+    category: "c/cpp",
+    short: "A variable that stores a memory address instead of a value.",
+    full: "In C, everything is memory. A pointer stores the address of where a value lives. & gives you the address, * dereferences it (gets the value). Critical for libpcap — packet data is passed as a const u_char pointer.",
+    example: "int x = 5; int *p = &x; — p holds the address of x. *p gives you 5."
+  },
+  {
+    term: "Header (packet)",
+    category: "networking",
+    short: "Metadata at the front of a packet describing its contents.",
+    full: "Every packet has headers — structured data at the front that describes source/dest IP, ports, protocol, length, checksum. Your sniffer reads these headers to decode what each packet is. libpcap gives you raw bytes, you cast them to header structs.",
+    example: "struct iphdr in Linux — cast the raw packet bytes to this struct and you can read src/dst IP directly."
+  },
+  {
+    term: "BPF Filter",
+    category: "tools",
+    short: "Berkeley Packet Filter — rules that tell libpcap which packets to capture.",
+    full: "BPF lets you filter traffic efficiently at the kernel level before it even reaches your program. Way faster than capturing everything and filtering in userspace. Your resume mentions 'BPF filter compilation'.",
+    example: "'tcp port 80' as a BPF filter — only captures HTTP traffic, ignores everything else."
+  }
+];
+
+const categories = [...new Set(terms.map(t => t.category))];
+let activeTag = 'all';
+let searchVal = '';
+
+function init() {
+  const tagWrap = document.getElementById('tags');
+  const allTag = document.createElement('button');
+  allTag.className = 'tag active';
+  allTag.textContent = 'all';
+  allTag.onclick = () => setTag('all', allTag);
+  tagWrap.appendChild(allTag);
+
+  categories.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'tag';
+    btn.textContent = cat;
+    btn.onclick = () => setTag(cat, btn);
+    tagWrap.appendChild(btn);
+  });
+
+  render();
+}
+
+function setTag(tag, el) {
+  activeTag = tag;
+  document.querySelectorAll('.tag').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function filter() {
+  searchVal = document.getElementById('search').value.toLowerCase();
+  render();
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  const noResults = document.getElementById('no-results');
+  const count = document.getElementById('count');
+  grid.innerHTML = '';
+
+  const filtered = terms.filter(t => {
+    const matchTag = activeTag === 'all' || t.category === activeTag;
+    const matchSearch = !searchVal ||
+      t.term.toLowerCase().includes(searchVal) ||
+      t.short.toLowerCase().includes(searchVal) ||
+      t.full.toLowerCase().includes(searchVal);
+    return matchTag && matchSearch;
+  });
+
+  count.textContent = `// ${filtered.length} term${filtered.length !== 1 ? 's' : ''}`;
+
+  if (filtered.length === 0) {
+    noResults.style.display = 'block';
+    return;
+  }
+  noResults.style.display = 'none';
+
+  filtered.forEach((t, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.animationDelay = `${i * 30}ms`;
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="term">${t.term}</span>
+        <span class="category">${t.category}</span>
+      </div>
+      <div class="short-def">${t.short}</div>
+      <div class="expanded">
+        <p>${t.full}</p>
+        <div class="example"><span>// example</span>${t.example}</div>
+      </div>
+    `;
+    card.onclick = () => card.classList.toggle('open');
+    grid.appendChild(card);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
